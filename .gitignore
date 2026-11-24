@@ -1,0 +1,11 @@
+/target/
+/inputs/
+/.aoc/
+/profiles/
+/visualizations/
+.env
+.env.*
+*.local.*
+*.profraw
+*.profdata
+perf.data*
