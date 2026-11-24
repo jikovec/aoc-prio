@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Record Heaptrack traces without opening the analysis GUI from the CLI.
+- Use an explicit dash for unrecorded complexity in new annual progress tables.
+- Use the current Nixpkgs package attribute for Linux perf.
+
 ## 1.0.0
 
 - Introduced the stable framework API for input, arithmetic, spatial operations, and graph search.

@@ -417,7 +417,13 @@ impl Progress {
             .days
             .iter()
             .flat_map(|day| {
-                (1..=day.parts).map(move |part| ((day.number, part), PartStatus::default()))
+                (1..=day.parts).map(move |part| {
+                    let status = PartStatus {
+                        complexity: "-".into(),
+                        ..PartStatus::default()
+                    };
+                    ((day.number, part), status)
+                })
             })
             .collect();
         Self {

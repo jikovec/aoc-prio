@@ -104,7 +104,9 @@ pub(super) fn run(root: &Path, bin: &str, tool: &str, arguments: &[OsString]) ->
                 .arg(prefixed("--massif-out-file=", &dir.join("massif.out")));
         }
         "heaptrack" => {
-            command.arg("-o").arg(dir.join("heaptrack"));
+            command
+                .args(["--record-only", "-o"])
+                .arg(dir.join("heaptrack"));
         }
         "time" => {
             command

@@ -45,6 +45,8 @@ fn calendar_handles_leap_day_and_per_day_part_counts() {
             .unwrap()
             .contains("day\tdate\tparts\n1\t2028-02-28\t2\n2\t2028-02-29\t2\n3\t2028-03-01\t1\n")
     );
+    let progress = fs::read_to_string(root.join("progress.tsv")).unwrap();
+    assert!(progress.lines().skip(3).all(|row| row.ends_with("\t-")));
     assert!(project::days(&root).unwrap().is_empty());
     assert!(project::status(&root).unwrap().contains("0/5 stars"));
     project::readme(&root, true).unwrap();
