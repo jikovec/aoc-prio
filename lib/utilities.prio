@@ -1,0 +1,36 @@
+## script aoc_utilities
+```lua
+function aoc_lines(text)
+  local lines = {}
+  local start = 1
+  while start <= #text do
+    local stop = string.find(text, "\n", start, true)
+    local line = string.sub(text, start, stop and stop - 1 or #text)
+    if string.sub(line, -1) == "\r" then
+      line = string.sub(line, 1, -2)
+    end
+    table.insert(lines, line)
+    if not stop then break end
+    start = stop + 1
+  end
+  return lines
+end
+
+function aoc_integers(text)
+  local values = {}
+  for token in string.gmatch(text, "[+-]?%d+") do
+    local value = tonumber(token)
+    assert(math.type(value) == "integer", "integer outside signed 64-bit range")
+    table.insert(values, value)
+  end
+  return values
+end
+
+function aoc_gcd(a, b)
+  assert(a >= 0 and b >= 0, "gcd expects nonnegative integers")
+  while b ~= 0 do
+    a, b = b, a % b
+  end
+  return a
+end
+```

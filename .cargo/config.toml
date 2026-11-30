@@ -1,2 +1,0 @@
-[alias]
-aoc-dev = "run --locked --offline --bin cargo-aoc --"

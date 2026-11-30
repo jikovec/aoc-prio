@@ -1,0 +1,23 @@
+# Original synthetic framework smoke test
+
+prio: 0.1
+namespace: aoc.tests.utilities
+
+## schema Request
+text: string
+part: integer
+
+## subagent solve
+version: 0.1.0
+purpose: Verify reusable parsing and arithmetic helpers
+entry: main
+input: Request
+
+## script main
+```lua
+function main(input)
+  local lines = aoc_lines(input.text)
+  local ints = aoc_integers(input.text)
+  return {lines = lines, integers = ints, gcd = aoc_gcd(84, 30)}
+end
+```

@@ -1,11 +1,11 @@
-/target/
-/inputs/
+/prio-out/
 /.aoc/
+/inputs/
 /profiles/
 /visualizations/
+/benchmarks/
+**/prio-out/
+__pycache__/
+*.local.*
 .env
 .env.*
-*.local.*
-*.profraw
-*.profdata
-perf.data*

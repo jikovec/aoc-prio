@@ -1,0 +1,28 @@
+[
+  {
+    "part": 1,
+    "text": "5\r\n\n-7 +12\n",
+    "expected": {
+      "lines": [
+        "5",
+        "",
+        "-7 +12"
+      ],
+      "integers": [
+        5,
+        -7,
+        12
+      ],
+      "gcd": 6
+    }
+  },
+  {
+    "part": 1,
+    "text": "",
+    "expected": {
+      "lines": [],
+      "integers": [],
+      "gcd": 6
+    }
+  }
+]

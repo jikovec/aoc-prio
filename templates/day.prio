@@ -1,0 +1,24 @@
+# Advent of Code @YEAR@ — Day @DAY@
+
+prio: 0.1
+namespace: aoc.y@YEAR@.day@DAY@
+
+## schema Request
+text: string
+part: integer
+
+## subagent solve
+version: 0.1.0
+purpose: Solve the selected puzzle part
+entry: main
+input: Request
+
+## script main
+```lua
+@PARTS@
+
+function main(input)
+@DISPATCH@
+  error("unsupported part")
+end
+```

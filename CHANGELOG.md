@@ -1,14 +1,9 @@
 # Changelog
 
-## 1.0.1
+## Unreleased — Prio migration (breaking)
 
-- Record Heaptrack traces without opening the analysis GUI from the CLI.
-- Use an explicit dash for unrecorded complexity in new annual progress tables.
-- Use the current Nixpkgs package attribute for Linux perf.
+- Replace the Rust-authored framework with Prio-authored utilities, native execution, day scaffolding, original fixture tests and progress tracking.
+- Pin the Prio language compiler by commit; retain old release tags and history.
+- The previous Rust profiling, visualization, optimization comparisons and release tools are not yet ported.
 
-## 1.0.0
-
-- Introduced the stable framework API for input, arithmetic, spatial operations, and graph search.
-- Added independent day executables, reference and optimized dispatch, differential checks, terminal frames, and dependency-free benchmarks.
-- Added Cargo subcommands for annual and daily scaffolding, progress, repository checks, and explicit release publication.
-- Added pinned Rust development environments and optional Linux profiling integrations.
+Earlier Rust release changelogs remain available at the corresponding Git tags.

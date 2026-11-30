@@ -1,36 +1,22 @@
-# aoc-rust
+# aoc-prio
 
-Reusable Advent of Code infrastructure for Rust 2024. Each day is its own Cargo binary. The framework library and `cargo aoc` tool use only the Rust standard library.
+Reusable Advent of Code infrastructure written in [Prio](https://github.com/trioseed/prio-lang), formerly aoc-rust. Daily solvers and common algorithms are authored as Prio and compiled to native executables through Prio's Rust/assembly pipeline. Git history and previous Rust releases are retained; they are not the current framework.
 
-| Module | Responsibility |
-| --- | --- |
-| `day` | Parse once and dispatch a puzzle part and implementation variant |
-| `input`, `math`, `grid`, `search` | Borrowed parsing, checked integer helpers, spatial primitives, and graph traversal |
-| `bench` | In-process measurement and machine-readable statistics |
-| `visual` | Optional terminal playback of caller-supplied frames |
-| `project` | Annual templates, safe scaffolding, progress, and README generation |
+## Setup
 
-Run `cargo doc --locked --offline --no-deps --open` for public API documentation.
+On a Linux host with Nix and Python 3, from this checkout:
 
-## Quick start
-
-Use `nix develop` on NixOS or the pinned `rust-toolchain.toml` with rustup on other platforms. Build the CLI from a release checkout with `cargo install --path . --locked --offline`, or use `cargo aoc-dev --help` in this checkout. Annual binaries also work directly through Cargo.
-
-```bash
-cargo aoc --help
-# Supply the full commit SHA from an aoc-rust release.
-cargo aoc new-year --year 2027 --days 12 --framework-rev "$FRAMEWORK_SHA"
-cd advent-of-code-2027
-cargo generate-lockfile
-cargo fetch --locked
-git init -b main
-cargo aoc init --day 1
-cargo aoc readme
-cargo test --locked --offline
+```sh
+mkdir -p .aoc
+nix build --out-link .aoc/prio "github:trioseed/prio-lang/$(cat prio-revision)#prio"
+export PRIO="$PWD/.aoc/prio/bin/prio"
+./aoc verify
 ```
 
-See [architecture](docs/architecture.md), [measurement and profiling](docs/performance.md), and [contributing and releases](CONTRIBUTING.md).
+The pinned revision is shared by CI and annual projects. Use the same binary when operating offline. No external Python dependencies are required. The Prio host retains its default sandbox; no capabilities are granted to puzzle programs.
 
-This independent project references [Advent of Code](https://adventofcode.com/). Publish only your own implementations and original test fixtures and explanations. See the [organizer’s guidelines](https://adventofcode.com/about#faq_copying).
+An annual repository pins this framework as a Git submodule at `framework/`, places its `event.tsv` and `progress.tsv` at the root, and invokes `framework/aoc --root .`. See [the 2026 repository](https://github.com/jikovec/advent-of-code-2026) for the canonical annual layout. Create a day with `init --day N`, then run `run --day N --part P` and `test --day N`. Inputs are manually downloaded into ignored storage. The framework appends its reusable script section to a temporary Prio document because the current language has no cross-document imports. Never edit generated artifacts.
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
+See [architecture](docs/architecture.md) and [contributing](CONTRIBUTING.md). The old Cargo APIs, native Rust benchmarks, profiling, visualization and release automation are historical; they are not yet ported. The current launcher implements scaffolding, sandboxed execution, synthetic fixture testing, verification, progress and explicit star recording.
+
+This independent project references [Advent of Code](https://adventofcode.com/). Publish only your own implementations and original fixtures. Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
