@@ -18,8 +18,14 @@ jobs:
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Verify pinned Prio framework
         run: |
+          upstream="github:trioseed/prio-lang/$(cat prio-revision)"
           mkdir -p .aoc
-          nix build --out-link .aoc/prio "github:trioseed/prio-lang/$(cat prio-revision)#prio"
-          PRIO="$PWD/.aoc/prio/bin/prio" ./aoc verify
-          PRIO="$PWD/.aoc/prio/bin/prio" python3 tests/test_launcher.py
-          git diff --check
+          nix build --out-link .aoc/prio "$upstream#prio"
+          export PRIO="$PWD/.aoc/prio/bin/prio"
+          nix develop "$upstream" --command sh -eu -c '
+            cargo fmt --all -- --check
+            cargo clippy --locked --all-targets -- -D warnings
+            cargo test --locked
+            ./aoc verify
+            git diff --check
+          '
