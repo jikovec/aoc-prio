@@ -100,11 +100,49 @@ fn launcher_workflow_uses_real_prio_and_preserves_input() {
     let run = ["run", "--day", "1", "--part", "1"];
     fixture.invoke(&run, false);
     let stub = "error(\"part 1 not implemented\")";
-    fs::write(&source, original.replace(stub, "return text")).unwrap();
+    fs::write(
+        &source,
+        original
+            .replace(stub, "return text")
+            .replace("error(\"part 2 not implemented\")", "return #text"),
+    )
+    .unwrap();
     let actual: Value = serde_json::from_slice(&fixture.invoke(&run, true).stdout).unwrap();
     assert_eq!(actual, input);
 
+    let cache = fixture.root().join(".aoc/build/day01");
+    let executable = cache.join("program");
+    let manifest = cache.join("manifest.json");
+    let manifest_before: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    let executable_modified = fs::metadata(&executable).unwrap().modified().unwrap();
+    let manifest_modified = fs::metadata(&manifest).unwrap().modified().unwrap();
+    fixture.write("inputs/day01.txt", "a\nb\n");
+    let part2 = fixture.invoke(&["run", "--day", "1", "--part", "2"], true);
+    assert_eq!(serde_json::from_slice::<Value>(&part2.stdout).unwrap(), 4);
+    assert_eq!(
+        fs::metadata(&executable).unwrap().modified().unwrap(),
+        executable_modified
+    );
+    assert_eq!(
+        fs::metadata(&manifest).unwrap().modified().unwrap(),
+        manifest_modified
+    );
+    assert!(!cache.join("input.json").exists());
+    assert!(!cache.join("report.json").exists());
+
     fs::write(&source, original.replace(stub, "return #aoc_lines(text)")).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fixture.invoke(&run, true).stdout).unwrap(),
+        2
+    );
+    let manifest_after: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    assert_ne!(manifest_before["build_key"], manifest_after["build_key"]);
+    fs::write(&executable, "invalid cached executable").unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fixture.invoke(&run, true).stdout).unwrap(),
+        2
+    );
+
     let examples = "tests/day01.json";
     fixture.write(
         examples,

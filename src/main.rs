@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::env;
 use std::ffi::OsStr;
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use tempfile::{Builder, TempDir};
@@ -63,13 +63,16 @@ enum Action {
     },
 }
 
-fn run_prio(action: &str, program: &Path, extra: &[&OsStr]) -> Result<()> {
+fn run_prio(action: &str, program: &Path, extra: &[&OsStr], lock: Option<File>) -> Result<()> {
     let executable = env::var_os("PRIO").unwrap_or_else(|| "prio".into());
-    let status = Command::new(executable)
-        .arg(action)
-        .arg(program)
-        .args(extra)
-        .status()?;
+    let mut command = Command::new(executable);
+    command.arg(action).arg(program).args(extra);
+    if let Some(lock) = lock {
+        // The request comes through --input-file. Let Prio retain the lock on
+        // stdin so an interrupted launcher cannot unlock a running build.
+        command.stdin(lock);
+    }
+    let status = command.status()?;
     if !status.success() {
         return Err(format!("Prio {action} failed ({status})").into());
     }
@@ -91,25 +94,46 @@ fn scratch_directory(prefix: &str) -> std::io::Result<TempDir> {
         .tempdir()
 }
 
-fn execute(framework: &Path, source: &Path, text: &str, part: u8) -> Result<Value> {
+fn execute(
+    framework: &Path,
+    source: &Path,
+    text: &str,
+    part: u8,
+    cache: Option<&Path>,
+) -> Result<Value> {
     let scratch = scratch_directory("aoc-prio-")?;
-    let program = compose(framework, source, scratch.path())?;
     let request = scratch.path().join("input.json");
     fs::write(
         &request,
         serde_json::to_vec(&json!({ "text": text, "part": part }))?,
     )?;
     let report = scratch.path().join("report.json");
-    run_prio(
-        "run",
-        &program,
-        &[
-            OsStr::new("--input-file"),
-            request.as_os_str(),
-            OsStr::new("--report"),
-            report.as_os_str(),
-        ],
-    )?;
+    let mut options = vec![
+        OsStr::new("--input-file"),
+        request.as_os_str(),
+        OsStr::new("--report"),
+        report.as_os_str(),
+    ];
+    let mut lock = None;
+    if let Some(cache) = cache {
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(cache)?;
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(cache.join(".lock"))?;
+        file.lock()?;
+        lock = Some(file);
+        // Share the build between parts. Prio validates the composed source,
+        // toolchain identity, and artifact hashes before reuse.
+        options.extend([OsStr::new("--out-dir"), cache.as_os_str()]);
+    }
+    let program = compose(framework, source, cache.unwrap_or(scratch.path()))?;
+    run_prio("run", &program, &options, lock)?;
     let result: Value =
         serde_json::from_slice(&fs::read(report)?).map_err(|_| "invalid Prio run report")?;
     if result["status"] != "completed" || result["denied_calls"].as_u64() != Some(0) {
@@ -124,7 +148,12 @@ fn execute(framework: &Path, source: &Path, text: &str, part: u8) -> Result<Valu
 
 fn check(framework: &Path, source: &Path) -> Result<()> {
     let scratch = scratch_directory("aoc-prio-check-")?;
-    run_prio("check", &compose(framework, source, scratch.path())?, &[])
+    run_prio(
+        "check",
+        &compose(framework, source, scratch.path())?,
+        &[],
+        None,
+    )
 }
 
 fn fixtures(framework: &Path, source: &Path, path: &Path, parts: u8) -> Result<BTreeSet<u8>> {
@@ -142,7 +171,7 @@ fn fixtures(framework: &Path, source: &Path, path: &Path, parts: u8) -> Result<B
             .ok_or_else(invalid)?;
         let text = case["text"].as_str().ok_or_else(invalid)?;
         let expected = case.get("expected").ok_or_else(invalid)?;
-        let actual = execute(framework, source, text, part)?;
+        let actual = execute(framework, source, text, part, None)?;
         if &actual != expected {
             return Err(
                 format!("{}: synthetic fixture {} failed", path.display(), index + 1).into(),
@@ -307,9 +336,16 @@ fn run(args: Args) -> Result<()> {
             let input = input.unwrap_or_else(|| root.join(format!("inputs/day{day:02}.txt")));
             // Reading as UTF-8 preserves CRLF and trailing newlines.
             let text = fs::read_to_string(input)?;
+            let cache = root.join(format!(".aoc/build/day{day:02}"));
             println!(
                 "{}",
-                execute(&framework, &day_source(&root, day), &text, part)?
+                execute(
+                    &framework,
+                    &day_source(&root, day),
+                    &text,
+                    part,
+                    Some(&cache)
+                )?
             );
         }
         Action::Test { day } => {
