@@ -1,5 +1,6 @@
 /prio-out/
 /.aoc/
+/target/
 /inputs/
 /profiles/
 /visualizations/

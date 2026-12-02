@@ -4,7 +4,13 @@ Reusable Advent of Code infrastructure written in [Prio](https://github.com/trio
 
 ## Setup
 
-On a Linux host with Nix and Python 3, from this checkout:
+On a Linux host with Nix, enter the development shell for the pinned Prio revision:
+
+```sh
+nix develop "github:trioseed/prio-lang/$(cat prio-revision)"
+```
+
+From that shell, build Prio and verify the framework.
 
 ```sh
 mkdir -p .aoc
@@ -13,7 +19,7 @@ export PRIO="$PWD/.aoc/prio/bin/prio"
 ./aoc verify
 ```
 
-The pinned revision is shared by CI and annual projects. Use the same binary when operating offline. No external Python dependencies are required. The Prio host retains its default sandbox; no capabilities are granted to puzzle programs.
+The pinned revision is shared by CI and annual projects. Use the same binary when operating offline. The `aoc` launcher uses Cargo and the committed dependency lockfile. The first build may fetch dependencies. Use Rust 1.95 or newer with Cargo if running outside the development shell. The Prio host retains its default sandbox; no capabilities are granted to puzzle programs.
 
 An annual repository pins this framework as a Git submodule at `framework/`, places its `event.tsv` and `progress.tsv` at the root, and invokes `framework/aoc --root .`. See [the 2026 repository](https://github.com/jikovec/advent-of-code-2026) for the canonical annual layout. Create a day with `init --day N`, then run `run --day N --part P` and `test --day N`. Inputs are manually downloaded into ignored storage. The framework appends its reusable script section to a temporary Prio document because the current language has no cross-document imports. Never edit generated artifacts.
 
