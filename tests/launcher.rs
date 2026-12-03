@@ -41,7 +41,31 @@ impl AnnualFixture {
             "README.md",
             "<!-- aoc-prio:progress:start -->\n\n<!-- aoc-prio:progress:end -->\n",
         );
+        fixture.write(
+            "framework/prio.package.prio",
+            include_bytes!("../prio.package.prio"),
+        );
+        fixture.write(
+            "framework/lib/utilities.prio",
+            include_bytes!("../lib/utilities.prio"),
+        );
+        fixture.write("prio.package.prio", "# Test package\nprio: 0.0.3\nnamespace: aoc.fixture\n\n## record package\nformat: 1\nid: aoc.fixture\nversion: \"0.1.0\"\n\n## record dependency.framework\nid: aoc.framework\nversion: \"0.1.0\"\npath: framework\n");
+        fixture.lock();
         fixture
+    }
+
+    fn lock(&self) {
+        let prio = std::env::var_os("PRIO").unwrap_or_else(|| "prio".into());
+        let output = Command::new(prio)
+            .current_dir(self.root())
+            .args(["lock", "--package", "."])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 
     fn root(&self) -> &Path {
@@ -107,11 +131,18 @@ fn launcher_workflow_uses_real_prio_and_preserves_input() {
             .replace("error(\"part 2 not implemented\")", "return #text"),
     )
     .unwrap();
-    let actual: Value = serde_json::from_slice(&fixture.invoke(&run, true).stdout).unwrap();
-    assert_eq!(actual, input);
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| fixture.invoke(&run, true));
+        let second = fixture.invoke(&run, true);
+        for output in [first.join().unwrap(), second] {
+            let actual: Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(actual, input);
+        }
+    });
 
     let cache = fixture.root().join(".aoc/build/day01");
-    let executable = cache.join("program");
+    let executable = cache.join("day01");
+    assert!(!cache.join("program.prio").exists());
     let manifest = cache.join("manifest.json");
     let manifest_before: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
     let executable_modified = fs::metadata(&executable).unwrap().modified().unwrap();
@@ -130,13 +161,39 @@ fn launcher_workflow_uses_real_prio_and_preserves_input() {
     assert!(!cache.join("input.json").exists());
     assert!(!cache.join("report.json").exists());
 
-    fs::write(&source, original.replace(stub, "return #aoc_lines(text)")).unwrap();
+    fs::write(
+        &source,
+        original.replace(stub, "return #util.aoc_lines(text)"),
+    )
+    .unwrap();
     assert_eq!(
         serde_json::from_slice::<Value>(&fixture.invoke(&run, true).stdout).unwrap(),
         2
     );
     let manifest_after: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
     assert_ne!(manifest_before["build_key"], manifest_after["build_key"]);
+    assert_eq!(
+        manifest_after["source"]["name"],
+        "aoc.fixture/days/day01.prio"
+    );
+    assert_eq!(
+        manifest_after["source"]["modules"][0]["package"],
+        "aoc.framework"
+    );
+    let helper = include_str!("../lib/utilities.prio");
+    fixture.write(
+        "framework/lib/utilities.prio",
+        format!("{helper}\n> Synthetic source change\n"),
+    );
+    let stale = fixture.invoke(&run, false);
+    assert!(String::from_utf8_lossy(&stale.stderr).contains("stale package lock"));
+    fixture.lock();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fixture.invoke(&run, true).stdout).unwrap(),
+        2
+    );
+    let relocked: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    assert_ne!(manifest_after["build_key"], relocked["build_key"]);
     fs::write(&executable, "invalid cached executable").unwrap();
     assert_eq!(
         serde_json::from_slice::<Value>(&fixture.invoke(&run, true).stdout).unwrap(),

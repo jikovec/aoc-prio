@@ -1,7 +1,11 @@
 # Advent of Code @YEAR@ — Day @DAY@
 
-prio: 0.1
+prio: 0.0.4
 namespace: aoc.y@YEAR@.day@DAY@
+
+## import util
+package: framework
+module: utilities
 
 ## schema Request
 text: string

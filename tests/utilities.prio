@@ -1,7 +1,11 @@
 # Original synthetic framework smoke test
 
-prio: 0.1
+prio: 0.0.4
 namespace: aoc.tests.utilities
+
+## import util
+package: self
+module: utilities
 
 ## schema Request
 text: string
@@ -16,8 +20,8 @@ input: Request
 ## script main
 ```lua
 function main(input)
-  local lines = aoc_lines(input.text)
-  local ints = aoc_integers(input.text)
-  return {lines = lines, integers = ints, gcd = aoc_gcd(84, 30)}
+  local lines = util.aoc_lines(input.text)
+  local ints = util.aoc_integers(input.text)
+  return {lines = lines, integers = ints, gcd = util.aoc_gcd(84, 30)}
 end
 ```

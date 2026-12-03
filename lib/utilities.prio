@@ -1,3 +1,11 @@
+# Advent of Code utilities
+
+prio: 0.0.4
+namespace: aoc.framework.utilities
+
+## export public
+functions: [aoc_lines, aoc_integers, aoc_gcd]
+
 ## script aoc_utilities
 ```lua
 function aoc_lines(text)

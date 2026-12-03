@@ -1,0 +1,21 @@
+# Prio package lock
+
+prio: 0.0.3
+namespace: aoc.framework
+
+## record root
+format: 1
+id: "aoc.framework"
+
+## record package.aoc.framework
+version: "0.1.0"
+manifest-sha256: "6ec830f935c8f7aaf6c531456b4c6c58657e1a5c5e5c24197e8a3cd0f1ff3fe3"
+source: root
+
+## record module.1
+package: "aoc.framework"
+module: "utilities"
+path: "lib/utilities.prio"
+namespace: "aoc.framework.utilities"
+bytes: 998
+sha256: "bf7b189af340ab5cf219c2d89e9b3fba8717de752d1562d68043917bd092cbcf"
