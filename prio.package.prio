@@ -1,0 +1,13 @@
+# Advent of Code framework package
+
+prio: 0.0.3
+namespace: aoc.framework
+
+## record package
+format: 1
+id: aoc.framework
+version: "0.1.0"
+
+## record module.utilities
+path: lib/utilities.prio
+namespace: aoc.framework.utilities
